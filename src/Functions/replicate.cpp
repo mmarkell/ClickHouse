@@ -16,21 +16,23 @@ namespace ErrorCodes
     extern const int TOO_FEW_ARGUMENTS_FOR_FUNCTION;
 }
 
-DataTypePtr FunctionReplicate::getReturnTypeImpl(const DataTypes & arguments) const
+DataTypePtr FunctionReplicate::getReturnTypeImpl(const ColumnsWithTypeAndName & arguments) const
 {
-    if (arguments.size() < 2)
-        throw Exception(ErrorCodes::TOO_FEW_ARGUMENTS_FOR_FUNCTION,
-                        "Function {} expect at least two arguments, got {}", getName(), arguments.size());
+    FunctionArgumentDescriptors mandatory_args{
+        {"value", nullptr, nullptr, "Any"},
+        {"array", static_cast<FunctionArgumentDescriptor::TypeValidator>(&isArray), nullptr, "Array"}
+    };
+    validateFunctionArguments(getName(), arguments, mandatory_args);
 
-    for (size_t i = 1; i < arguments.size(); ++i)
+    /// Validate all remaining arguments are also arrays
+    for (size_t i = 2; i < arguments.size(); ++i)
     {
-        const DataTypeArray * array_type = checkAndGetDataType<DataTypeArray>(arguments[i].get());
-        if (!array_type)
+        if (!isArray(arguments[i].type))
             throw Exception(ErrorCodes::ILLEGAL_TYPE_OF_ARGUMENT,
                             "Argument {} for function {} must be array.",
                             i + 1, getName());
     }
-    return std::make_shared<DataTypeArray>(arguments[0]);
+    return std::make_shared<DataTypeArray>(arguments[0].type);
 }
 
 ColumnPtr FunctionReplicate::executeImpl(const ColumnsWithTypeAndName & arguments, const DataTypePtr &, size_t) const

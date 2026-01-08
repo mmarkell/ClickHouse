@@ -68,6 +68,11 @@ ColumnPtr executeWindowBound(const ColumnPtr & column, size_t index, const Strin
         function_name);
 }
 
+static bool isInterval(const IDataType & type)
+{
+    return checkAndGetDataType<DataTypeInterval>(&type) != nullptr;
+}
+
 void checkFirstArgument(const ColumnWithTypeAndName & argument, const String & function_name)
 {
     if (!isDateTime(argument.type))
@@ -168,25 +173,17 @@ struct TimeWindowImpl<TUMBLE>
 
     [[maybe_unused]] static DataTypePtr getReturnType(const ColumnsWithTypeAndName & arguments, const String & function_name)
     {
-        bool result_type_is_date;
+        FunctionArgumentDescriptors mandatory_args{
+            {"time_column", static_cast<FunctionArgumentDescriptor::TypeValidator>(&isDateTime), nullptr, "DateTime"},
+            {"interval", &isInterval, nullptr, "Interval"}
+        };
+        FunctionArgumentDescriptors optional_args{
+            {"timezone", static_cast<FunctionArgumentDescriptor::TypeValidator>(&isString), nullptr, "String"}
+        };
+        validateFunctionArguments(function_name, arguments, mandatory_args, optional_args);
 
-        if (arguments.size() == 2)
-        {
-            checkFirstArgument(arguments.at(0), function_name);
-            checkIntervalArgument(arguments.at(1), function_name, result_type_is_date);
-        }
-        else if (arguments.size() == 3)
-        {
-            checkFirstArgument(arguments.at(0), function_name);
-            checkIntervalArgument(arguments.at(1), function_name, result_type_is_date);
-            checkTimeZoneArgument(arguments.at(2), function_name);
-        }
-        else
-        {
-            throw Exception(ErrorCodes::NUMBER_OF_ARGUMENTS_DOESNT_MATCH,
-                "Number of arguments for function {} doesn't match: passed {}, should be 2 or 3",
-                function_name, arguments.size());
-        }
+        bool result_type_is_date;
+        checkIntervalArgument(arguments.at(1), function_name, result_type_is_date);
 
         DataTypePtr data_type = nullptr;
         if (result_type_is_date)

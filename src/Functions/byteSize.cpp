@@ -31,8 +31,18 @@ public:
     bool isSuitableForShortCircuitArgumentsExecution(const DataTypesWithConstInfo & /*arguments*/) const override { return false; }
     size_t getNumberOfArguments() const override { return 0; }
 
-    DataTypePtr getReturnTypeImpl(const DataTypes & /*arguments*/) const override
+    DataTypePtr getReturnTypeImpl(const ColumnsWithTypeAndName & arguments) const override
     {
+        /// byteSize accepts any number of arguments of any type
+        /// No specific validation needed, but we ensure at least one argument for consistency
+        if (arguments.empty())
+        {
+            FunctionArgumentDescriptors mandatory_args{
+                {"value", nullptr, nullptr, "Any"}
+            };
+            validateFunctionArguments(getName(), arguments, mandatory_args);
+        }
+        
         return std::make_shared<DataTypeUInt64>();
     }
 

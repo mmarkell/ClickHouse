@@ -26,6 +26,12 @@ namespace ErrorCodes
 namespace
 {
 
+/// Helper function to check if a type is Decimal64
+bool isDecimal64(const IDataType & type)
+{
+    return WhichDataType(type).isDecimal64();
+}
+
 /** timeSlots(StartTime, Duration[, Size=1800])
   * - for the time interval beginning at `StartTime` and continuing `Duration` seconds,
   *   returns an array of time points, consisting of rounding down to Size (1800 seconds by default) of points from this interval.
@@ -231,34 +237,38 @@ public:
 
     DataTypePtr getReturnTypeImpl(const ColumnsWithTypeAndName & arguments) const override
     {
-        if (arguments.size() != 2 && arguments.size() != 3)
-            throw Exception(ErrorCodes::NUMBER_OF_ARGUMENTS_DOESNT_MATCH,
-                            "Number of arguments for function {} doesn't match: passed {}, should be 2 or 3",
-                            getName(), arguments.size());
+        /// First validate we have a DateTime or DateTime64
+        FunctionArgumentDescriptors first_arg_check{
+            {"start_time", &isDateTimeOrDateTime64, nullptr, "DateTime or DateTime64"}
+        };
+        validateFunctionArguments(getName(), arguments, first_arg_check, {});
+
+        /// Now build descriptors based on the actual first argument type
+        FunctionArgumentDescriptors mandatory_args;
+        FunctionArgumentDescriptors optional_args;
 
         if (WhichDataType(arguments[0].type).isDateTime())
         {
-            if (!WhichDataType(arguments[1].type).isUInt32())
-                throw Exception(ErrorCodes::ILLEGAL_TYPE_OF_ARGUMENT, "Illegal type {} of second argument of function {}. "
-                    "Must be UInt32 when first argument is DateTime.", arguments[1].type->getName(), getName());
-
-            if (arguments.size() == 3 && !WhichDataType(arguments[2].type).isNativeUInt())
-                throw Exception(ErrorCodes::ILLEGAL_TYPE_OF_ARGUMENT, "Illegal type {} of third argument of function {}. "
-                    "Must be UInt32 when first argument is DateTime.", arguments[2].type->getName(), getName());
+            mandatory_args = {
+                {"start_time", static_cast<FunctionArgumentDescriptor::TypeValidator>(&isDateTime), nullptr, "DateTime"},
+                {"duration", static_cast<FunctionArgumentDescriptor::TypeValidator>(&isUInt32), nullptr, "UInt32"}
+            };
+            optional_args = {
+                {"size", static_cast<FunctionArgumentDescriptor::TypeValidator>(&isNativeUInt), nullptr, "UInt*"}
+            };
         }
-        else if (WhichDataType(arguments[0].type).isDateTime64())
+        else // DateTime64
         {
-            if (!WhichDataType(arguments[1].type).isDecimal64())
-                throw Exception(ErrorCodes::ILLEGAL_TYPE_OF_ARGUMENT, "Illegal type {} of second argument of function {}. "
-                    "Must be Decimal64 when first argument is DateTime64.", arguments[1].type->getName(), getName());
-
-            if (arguments.size() == 3 && !WhichDataType(arguments[2].type).isDecimal64())
-                throw Exception(ErrorCodes::ILLEGAL_TYPE_OF_ARGUMENT, "Illegal type {} of third argument of function {}. "
-                    "Must be Decimal64 when first argument is DateTime64.", arguments[2].type->getName(), getName());
+            mandatory_args = {
+                {"start_time", static_cast<FunctionArgumentDescriptor::TypeValidator>(&isDateTime64), nullptr, "DateTime64"},
+                {"duration", static_cast<FunctionArgumentDescriptor::TypeValidator>(&isDecimal64), nullptr, "Decimal64"}
+            };
+            optional_args = {
+                {"size", static_cast<FunctionArgumentDescriptor::TypeValidator>(&isDecimal64), nullptr, "Decimal64"}
+            };
         }
-        else
-            throw Exception(ErrorCodes::ILLEGAL_TYPE_OF_ARGUMENT, "Illegal type {} of first argument of function {}. "
-                                "Must be DateTime or DateTime64.", arguments[0].type->getName(), getName());
+
+        validateFunctionArguments(getName(), arguments, mandatory_args, optional_args);
 
         /// If time zone is specified for source data type, attach it to the resulting type.
         /// Note that there is no explicit time zone argument for this function (we specify 2 as an argument number with explicit time zone).

@@ -54,10 +54,15 @@ private:
 
 DataTypePtr FunctionInitializeAggregation::getReturnTypeImpl(const ColumnsWithTypeAndName & arguments) const
 {
-    if (arguments.size() < 2)
-        throw Exception(ErrorCodes::NUMBER_OF_ARGUMENTS_DOESNT_MATCH,
-            "Number of arguments for function {} doesn't match: passed {}, should be at least 2.",
-            getName(), arguments.size());
+    static auto isConstantString = [](const IDataType &) { return true; }; // Validated via column check
+    
+    FunctionArgumentDescriptors mandatory_args{
+        {"aggregate_function_name", isConstantString, 
+         [](const IColumn & col) { return checkAndGetColumnConst<ColumnString>(&col) != nullptr; },
+         "const String"},
+        {"argument", nullptr, nullptr, "Any"}
+    };
+    validateFunctionArguments(*this, arguments, mandatory_args);
 
     const ColumnConst * aggregate_function_name_column = checkAndGetColumnConst<ColumnString>(arguments[0].column.get());
     if (!aggregate_function_name_column)

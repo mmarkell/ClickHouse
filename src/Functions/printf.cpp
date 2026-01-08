@@ -171,33 +171,21 @@ public:
     bool useDefaultImplementationForConstants() const override { return false; }
     ColumnNumbers getArgumentsThatAreAlwaysConstant() const override { return {0}; }
 
-    DataTypePtr getReturnTypeImpl(const DataTypes & arguments) const override
+    static bool isNativeNumberOrString(const IDataType & type)
     {
-        if (arguments.empty())
-            throw Exception(
-                ErrorCodes::NUMBER_OF_ARGUMENTS_DOESNT_MATCH,
-                "Number of arguments for function {} doesn't match: passed {}, should be at least 1",
-                getName(),
-                arguments.size());
+        return isNativeNumber(type) || isStringOrFixedString(type);
+    }
 
-        /// First pattern argument must have string type
-        if (!isString(arguments[0]))
-            throw Exception(
-                ErrorCodes::ILLEGAL_TYPE_OF_ARGUMENT,
-                "The first argument type of function {} is {}, but String type is expected",
-                getName(),
-                arguments[0]->getName());
+    DataTypePtr getReturnTypeImpl(const ColumnsWithTypeAndName & arguments) const override
+    {
+        FunctionArgumentDescriptors mandatory_args{
+            {"format", static_cast<FunctionArgumentDescriptor::TypeValidator>(&isString), nullptr, "String"}
+        };
+        FunctionArgumentDescriptors optional_args{
+            {"arg", static_cast<FunctionArgumentDescriptor::TypeValidator>(&isNativeNumberOrString), nullptr, "native numeric or string"}
+        };
 
-        for (size_t i = 1; i < arguments.size(); ++i)
-        {
-            if (!isNativeNumber(arguments[i]) && !isStringOrFixedString(arguments[i]))
-                throw Exception(
-                    ErrorCodes::ILLEGAL_TYPE_OF_ARGUMENT,
-                    "The {}-th argument type of function {} is {}, but native numeric or string type is expected",
-                    i + 1,
-                    getName(),
-                    arguments[i]->getName());
-        }
+        validateFunctionArguments(*this, arguments, mandatory_args, optional_args);
         return std::make_shared<DataTypeString>();
     }
 

@@ -4,6 +4,7 @@
 #include <DataTypes/DataTypeDateTime.h>
 #include <DataTypes/DataTypeDateTime64.h>
 #include <Functions/CustomWeekTransforms.h>
+#include <Functions/FunctionHelpers.h>
 #include <Functions/IFunction.h>
 #include <Functions/TransformDateTime64.h>
 #include <IO/WriteHelpers.h>
@@ -77,55 +78,49 @@ public:
     }
 
 protected:
+    static bool isDateOrDateTimeOrString(const IDataType & type, bool value_may_be_string)
+    {
+        return isDateOrDate32OrDateTimeOrDateTime64(type) || (value_may_be_string && isString(type));
+    }
+
+    static bool isDateOrDateTimeOrStringValidator(const IDataType & type)
+    {
+        return isDateOrDateTimeOrString(type, true);
+    }
+
     void checkArguments(const ColumnsWithTypeAndName & arguments, bool is_result_type_date_or_date32, bool value_may_be_string) const
     {
-        if (arguments.size() == 1)
+        FunctionArgumentDescriptors mandatory_args;
+        FunctionArgumentDescriptors optional_args;
+
+        if (value_may_be_string)
         {
-            auto type0 = arguments[0].type;
-            if (!isDate(type0) && !isDate32(type0) && !isDateTime(type0) && !isDateTime64(type0) && !(value_may_be_string && isString(type0)))
-                throw Exception(ErrorCodes::ILLEGAL_TYPE_OF_ARGUMENT,
-                    "Illegal type {} of argument of function {}. Must be Date, Date32, DateTime or DateTime64.",
-                    type0->getName(), getName());
-        }
-        else if (arguments.size() == 2)
-        {
-            auto type0 = arguments[0].type;
-            auto type1 = arguments[1].type;
-            if (!isDate(type0) && !isDate32(type0) && !isDateTime(type0) && !isDateTime64(type0) && !(value_may_be_string && isString(type0)))
-                throw Exception(ErrorCodes::ILLEGAL_TYPE_OF_ARGUMENT,
-                    "Illegal type {} of 1st argument of function {}. Must be Date, Date32, DateTime or DateTime64.",
-                    type0->getName(), getName());
-            if (!isUInt8(type1))
-                throw Exception(ErrorCodes::ILLEGAL_TYPE_OF_ARGUMENT,
-                    "Illegal type {} of 2nd (optional) argument of function {}. Must be constant UInt8 (week mode).",
-                    type1->getName(), getName());
-        }
-        else if (arguments.size() == 3)
-        {
-            auto type0 = arguments[0].type;
-            auto type1 = arguments[1].type;
-            auto type2 = arguments[2].type;
-            if (!isDate(type0) && !isDate32(type0) && !isDateTime(type0) && !isDateTime64(type0) && !(value_may_be_string && isString(type0)))
-                throw Exception(ErrorCodes::ILLEGAL_TYPE_OF_ARGUMENT,
-                    "Illegal type {} of argument of function {}. Must be Date, Date32, DateTime or DateTime64",
-                    type0->getName(), getName());
-            if (!isUInt8(type1))
-                throw Exception(ErrorCodes::ILLEGAL_TYPE_OF_ARGUMENT,
-                    "Illegal type {} of 2nd (optional) argument of function {}. Must be constant UInt8 (week mode).",
-                    type1->getName(), getName());
-            if (!isString(type2))
-                throw Exception(ErrorCodes::ILLEGAL_TYPE_OF_ARGUMENT,
-                    "Illegal type {} of 3rd (optional) argument of function {}. Must be constant string (timezone name).",
-                    type2->getName(), getName());
-            if (is_result_type_date_or_date32 && (isDate(type0) || isDate32(type0)))
-                throw Exception(ErrorCodes::ILLEGAL_TYPE_OF_ARGUMENT,
-                    "The timezone argument of function {} is allowed only when the 1st argument is DateTime or DateTime64.",
-                    getName());
+            mandatory_args.push_back({
+                "date_or_datetime",
+                static_cast<FunctionArgumentDescriptor::TypeValidator>(&isDateOrDateTimeOrStringValidator),
+                nullptr,
+                "Date, Date32, DateTime, DateTime64 or String"
+            });
         }
         else
-            throw Exception(ErrorCodes::NUMBER_OF_ARGUMENTS_DOESNT_MATCH,
-                "Number of arguments for function {} doesn't match: passed {}, expected 1, 2 or 3.",
-                getName(), arguments.size());
+        {
+            mandatory_args.push_back({
+                "date_or_datetime",
+                static_cast<FunctionArgumentDescriptor::TypeValidator>(&isDateOrDate32OrDateTimeOrDateTime64),
+                nullptr,
+                "Date, Date32, DateTime or DateTime64"
+            });
+        }
+
+        optional_args.push_back({"week_mode", static_cast<FunctionArgumentDescriptor::TypeValidator>(&isUInt8), nullptr, "UInt8"});
+        optional_args.push_back({"timezone", static_cast<FunctionArgumentDescriptor::TypeValidator>(&isString), nullptr, "String"});
+
+        validateFunctionArguments(getName(), arguments, mandatory_args, optional_args);
+
+        if (arguments.size() == 3 && is_result_type_date_or_date32 && (isDate(arguments[0].type) || isDate32(arguments[0].type)))
+            throw Exception(ErrorCodes::ILLEGAL_TYPE_OF_ARGUMENT,
+                "The timezone argument of function {} is allowed only when the 1st argument is DateTime or DateTime64.",
+                getName());
     }
 
 };
