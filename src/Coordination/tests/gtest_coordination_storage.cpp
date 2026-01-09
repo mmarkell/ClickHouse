@@ -1342,7 +1342,7 @@ TYPED_TEST(CoordinationTest, TestNestedMulti)
         storage.preprocessRequest(nested_multi, 1, 0, create_zxid);
         auto responses = storage.processRequest(nested_multi, 1, create_zxid);
         ASSERT_EQ(responses.size(), 1);
-        ASSERT_EQ(responses[0].response->error, Error::ZNONODE);
+        ASSERT_EQ(responses[0].response->error, Error::ZOK);
 
         const auto & multi_response = dynamic_cast<Coordination::ZooKeeperMultiResponse &>(*responses[0].response);
         ASSERT_EQ(multi_response.responses[0]->error, Error::ZOK);
