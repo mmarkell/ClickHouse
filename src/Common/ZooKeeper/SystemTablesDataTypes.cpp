@@ -71,6 +71,7 @@ DB::DataTypePtr SystemTablesDataTypes::operationEnum()
             {"RemoveRecursive",     static_cast<Int16>(OpNum::RemoveRecursive)},
             {"CheckStat",           static_cast<Int16>(OpNum::CheckStat)},
             {"Create2",             static_cast<Int16>(OpNum::Create2)},
+            {"NonAtomicMulti",      static_cast<Int16>(OpNum::NonAtomicMulti)},
         });
     return result;
 }

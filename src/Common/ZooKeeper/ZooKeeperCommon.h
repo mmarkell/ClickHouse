@@ -736,6 +736,8 @@ struct ZooKeeperMultiRequest final : MultiRequest<ZooKeeperRequestPtr>, ZooKeepe
     };
 
     std::optional<OperationType> operation_type;
+    bool atomic = true;
+
 private:
     void checkOperationType(OperationType type);
 };

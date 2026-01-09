@@ -1,5 +1,6 @@
 #include <chrono>
 #include <Common/Stopwatch.h>
+#include <Common/ZooKeeper/KeeperFeatureFlags.h>
 #include <Common/ZooKeeper/ZooKeeperConstants.h>
 #include <Common/OSThreadNiceValue.h>
 #include <Compression/CompressedReadBuffer.h>
@@ -1788,6 +1789,12 @@ void ZooKeeper::multi(
         for (const auto & subrequest : request.requests)
             if (subrequest->watch_callback && !isFeatureEnabled(KeeperFeatureFlag::MULTI_WATCHES))
                 throw Exception::fromMessage(Error::ZBADARGUMENTS, "Watches in multi query are not supported by the server");
+    }
+
+    if (request.getOpNum() == OpNum::NonAtomicMulti)
+    {
+        if (!isFeatureEnabled(KeeperFeatureFlag::NON_ATOMIC_MULTI))
+            throw Exception::fromMessage(Error::ZBADARGUMENTS, "NonAtomicMulti request type cannot be used because it's not supported by the server");
     }
 
     instrumentResponseTimeMetric(callback, HistogramMetrics::KeeperResponseTimeMulti);
