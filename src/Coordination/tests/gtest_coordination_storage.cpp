@@ -1392,10 +1392,10 @@ TYPED_TEST(CoordinationTest, TestNestedMulti)
         for (const auto & op_response : multi_response.responses)
             ASSERT_EQ(op_response->error, Coordination::Error::ZOK);
 
-        ASSERT_TRUE(exists("/s2/A1"));
-        ASSERT_FALSE(exists("/s2/A2"));
-        ASSERT_TRUE(exists("/s2/B1"));
-        ASSERT_TRUE(exists("/s2/B2"));
+        ASSERT_TRUE(exists("/s4/A1"));
+        ASSERT_FALSE(exists("/s4/A2"));
+        ASSERT_TRUE(exists("/s4/B1"));
+        ASSERT_TRUE(exists("/s4/B2"));
     }
 }
 
@@ -1486,8 +1486,8 @@ TYPED_TEST(CoordinationTest, TestNonAtomicMulti)
         ASSERT_EQ(multi_response.responses[1]->error, Coordination::Error::ZNONODE);
         ASSERT_EQ(multi_response.responses[2]->error, Coordination::Error::ZOK);
 
-        ASSERT_TRUE(exists("/s1/A1"));
-        ASSERT_TRUE(exists("/s1/A2"));
+        ASSERT_TRUE(exists("/s2/A1"));
+        ASSERT_TRUE(exists("/s2/A2"));
     }
 
     {

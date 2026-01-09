@@ -3156,6 +3156,11 @@ process(const Coordination::ZooKeeperMultiRequest & zk_request, Storage & storag
             response->responses[i]->error = failed_multi->error_codes[i];
         }
 
+        /// Let's set error only if it is submulti because root multi should always have ZOK as status
+        /// to be able to correctly deserialized on client side.
+        if (multi_nesting > 1)
+            response->error = failed_multi->global_error;
+
         return response;
     }
 
