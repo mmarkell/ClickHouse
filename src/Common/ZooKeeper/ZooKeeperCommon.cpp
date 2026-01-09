@@ -1284,7 +1284,7 @@ ZooKeeperResponsePtr ZooKeeperCheckRequest::makeResponse() const
 ZooKeeperResponsePtr ZooKeeperMultiRequest::makeResponse() const
 {
     std::shared_ptr<ZooKeeperMultiResponse> response;
-    if (getOpNum() == OpNum::Multi)
+    if (getOpNum() == OpNum::Multi || getOpNum() == OpNum::NonAtomicMulti)
        response = std::make_shared<ZooKeeperMultiWriteResponse>(requests);
     else
        response = std::make_shared<ZooKeeperMultiReadResponse>(requests);

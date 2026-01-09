@@ -84,7 +84,7 @@ bool checkIfRequestIncreaseMem(const Coordination::ZooKeeperRequestPtr & request
     {
         return true;
     }
-    if (request->getOpNum() == Coordination::OpNum::Multi)
+    if (request->getOpNum() == Coordination::OpNum::Multi || request->getOpNum() == Coordination::OpNum::NonAtomicMulti)
     {
         Coordination::ZooKeeperMultiRequest & multi_req = dynamic_cast<Coordination::ZooKeeperMultiRequest &>(*request);
         Int64 memory_delta = 0;
@@ -116,6 +116,13 @@ bool checkIfRequestIncreaseMem(const Coordination::ZooKeeperRequestPtr & request
                     Coordination::ZooKeeperRemoveRecursiveRequest & remove_req
                         = dynamic_cast<Coordination::ZooKeeperRemoveRecursiveRequest &>(*sub_zk_request);
                     memory_delta -= remove_req.bytesSize();
+                    break;
+                }
+                case Coordination::OpNum::Multi:
+                case Coordination::OpNum::NonAtomicMulti:
+                {
+                    Coordination::ZooKeeperMultiRequest & sub_multi = dynamic_cast<Coordination::ZooKeeperMultiRequest &>(*sub_zk_request);
+                    memory_delta -= sub_multi.bytesSize();
                     break;
                 }
                 default:

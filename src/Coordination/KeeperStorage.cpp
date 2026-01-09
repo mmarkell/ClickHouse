@@ -3137,7 +3137,7 @@ process(const Coordination::ZooKeeperMultiRequest & zk_request, Storage & storag
     SCOPE_EXIT({ --multi_nesting; });
 
     std::shared_ptr<Coordination::ZooKeeperMultiResponse> response;
-    if (zk_request.getOpNum() == Coordination::OpNum::Multi)
+    if (zk_request.getOpNum() == Coordination::OpNum::Multi || zk_request.getOpNum() == Coordination::OpNum::NonAtomicMulti)
         response = std::make_shared<Coordination::ZooKeeperMultiWriteResponse>();
     else
         response = std::make_shared<Coordination::ZooKeeperMultiReadResponse>();
@@ -3156,7 +3156,6 @@ process(const Coordination::ZooKeeperMultiRequest & zk_request, Storage & storag
             response->responses[i]->error = failed_multi->error_codes[i];
         }
 
-        response->error = failed_multi->global_error;
         return response;
     }
 
