@@ -1620,7 +1620,11 @@ void ClientBase::onProfileEvents(Block & block)
             else if (event_name == MemoryTracker::USAGE_EVENT_NAME)
                 thread_times[host_name].memory_usage = value;
             else if (event_name == MemoryTracker::PEAK_USAGE_EVENT_NAME)
+            {
                 thread_times[host_name].peak_memory_usage = value;
+                auto logger = getLogger("ClientBase");
+                LOG_DEBUG(logger, "debug_marker In ClientBase::onProfileEvents, Received peak memory usage value {}", value);
+            }
         }
         progress_indication.updateThreadEventData(thread_times);
         progress_table.updateTable(block);
