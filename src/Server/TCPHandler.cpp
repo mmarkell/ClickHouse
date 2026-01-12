@@ -810,8 +810,6 @@ void TCPHandler::runImpl()
                 /// NOTE: we cannot send Progress for regular INSERT (with VALUES)
                 /// without breaking protocol compatibility, but it can be done
                 /// by increasing revision.
-                /// Do it before sending end of stream, to have a chance to show log message in client.
-                query_scope->logPeakMemoryUsage();
                 sendProgress(*query_state);
                 sendSelectProfileEvents(*query_state);
             }
@@ -824,12 +822,13 @@ void TCPHandler::runImpl()
                 if (auto * create_query = query_state->parsed_query->as<ASTCreateQuery>();
                     create_query && create_query->isCreateQueryWithImmediateInsertSelect())
                 {
-                    /// Do it before sending end of stream, to have a chance to show log message in client.
-                    query_scope->logPeakMemoryUsage();
                     sendProgress(*query_state);
                     sendSelectProfileEvents(*query_state);
                 }
             }
+
+            /// Do it before sending end of stream, to have a chance to show log message in client.
+            query_scope->logPeakMemoryUsage();
 
             sendLogs(*query_state);
             sendEndOfStream(*query_state);
