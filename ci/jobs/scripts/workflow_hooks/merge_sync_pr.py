@@ -9,12 +9,12 @@ SYNC_REPO = "ClickHouse/clickhouse-private"
 def check():
     info = Info()
 
-    if not info.linked_pr_number > 0:
-        print(f"WARNING: Invalid or unknown pr number: {info.linked_pr_number}")
+    if not info.linked_pr_numbers or not info.linked_pr_numbers[0] > 0:
+        print(f"WARNING: Invalid or unknown pr number: {info.linked_pr_numbers}")
         return
 
     sync_pr_number = Shell.get_output(
-        f"gh pr list --state open --head sync-upstream/pr/{info.linked_pr_number} --repo {SYNC_REPO} --json number --jq '.[].number'",
+        f"gh pr list --state open --head sync-upstream/pr/{info.linked_pr_numbers[0]} --repo {SYNC_REPO} --json number --jq '.[].number'",
         verbose=True,
     ).splitlines()[0]
     if not sync_pr_number.isdigit() or not int(sync_pr_number):

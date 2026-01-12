@@ -26,12 +26,18 @@ class Info:
         return self.env.PR_NUMBER
 
     @property
-    def linked_pr_number(self):
+    def linked_pr_numbers(self):
         """
         PR associated with the merge commit for Push or Merge Queue workflow
         :return: PR number or 0 if not applicable or not found
         """
-        return self.env.LINKED_PR_NUMBER
+        return self.env.LINKED_PR_NUMBERS
+
+    def add_linked_pr(self, pr_number):
+        self.env.LINKED_PR_NUMBERS.append(pr_number)
+        self.env.JOB_KV_DATA["linked_pr_numbers"] = self.env.LINKED_PR_NUMBERS
+        self.env.dump()
+        return self
 
     @property
     def workflow_name(self):

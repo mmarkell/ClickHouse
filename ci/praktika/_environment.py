@@ -36,7 +36,7 @@ class _Environment(MetaClasses.Serializable):
     FORK_NAME: str
     COMMIT_MESSAGE: str = ""
     # merged PR for "push" or "merge_group" workflow
-    LINKED_PR_NUMBER: int = 0
+    LINKED_PR_NUMBERS: List[int] = dataclasses.field(default_factory=list)
     LOCAL_RUN: bool = False
     PR_LABELS: List[str] = dataclasses.field(default_factory=list)
     REPORT_INFO: List[str] = dataclasses.field(default_factory=list)
@@ -67,7 +67,7 @@ class _Environment(MetaClasses.Serializable):
         PR_BODY = ""
         PR_TITLE = ""
         PR_LABELS = []
-        LINKED_PR_NUMBER = 0
+        LINKED_PR_NUMBERS = []
         EVENT_TIME = ""
 
         assert Path(
@@ -98,11 +98,28 @@ class _Environment(MetaClasses.Serializable):
                     label["name"] for label in github_event["pull_request"]["labels"]
                 ]
                 USER_LOGIN = github_event["pull_request"]["user"]["login"]
-                sender_login = github_event.get("sender", {}).get("login", USER_LOGIN)
-                COMMIT_AUTHORS = [sender_login]
                 EVENT_TIME = github_event.get("pull_request", {}).get(
                     "updated_at", None
                 )
+                # Extract commit author emails using GitHub API (works with shallow repos) #FIXME
+                commit_authors = set()
+                try:
+                    commits_json = Shell.get_output(
+                        f"gh api repos/{REPOSITORY}/pulls/{PR_NUMBER}/commits --jq '.[].commit.author.email'",
+                        verbose=True,
+                    ).strip()
+                    if commits_json:
+                        # Validate emails contain @ symbol
+                        commit_authors = set(
+                            email
+                            for email in commits_json.split("\n")
+                            if email and "@" in email
+                        )
+                except Exception as e:
+                    print(
+                        f"Warning: Failed to extract commit authors from GitHub API: {e}"
+                    )
+                COMMIT_AUTHORS = list(commit_authors)
             elif "commits" in github_event:
                 EVENT_TYPE = Workflow.Event.PUSH
                 SHA = github_event["after"]
@@ -115,11 +132,14 @@ class _Environment(MetaClasses.Serializable):
                 )  # Merge pull request #77106 from XXXX
                 if len(parts) >= 2:
                     pr_str = parts[1].split()[0]
-                    LINKED_PR_NUMBER = int(pr_str) if pr_str.isdigit() else 0
+                    LINKED_PR_NUMBERS = [int(pr_str)] if pr_str.isdigit() else []
                 EVENT_TIME = github_event.get("repository", {}).get("updated_at", None)
                 commit_authors = set()
                 for commit in github_event["commits"]:
-                    commit_authors.add(commit["author"]["username"])
+                    email = commit["author"]["email"]
+                    # Validate email contains @ symbol
+                    if email and "@" in email:
+                        commit_authors.add(email)
                 COMMIT_AUTHORS = list(commit_authors)
             elif "schedule" in github_event:
                 EVENT_TYPE = Workflow.Event.SCHEDULE
@@ -152,16 +172,16 @@ class _Environment(MetaClasses.Serializable):
                 try:
                     if "/pr-" in head_ref:
                         pr_number_part = head_ref.split("/pr-")[1].split("-")[0]
-                        LINKED_PR_NUMBER = (
-                            int(pr_number_part) if pr_number_part.isdigit() else 0
+                        LINKED_PR_NUMBERS = (
+                            [int(pr_number_part)] if pr_number_part.isdigit() else []
                         )
                     CHANGE_URL = (
-                        f"{github_event['repository']['html_url']}/pull/{LINKED_PR_NUMBER}"
-                        if LINKED_PR_NUMBER
+                        f"{github_event['repository']['html_url']}/pull/{LINKED_PR_NUMBERS[0]}"
+                        if LINKED_PR_NUMBERS
                         else ""
                     )
                 except:
-                    LINKED_PR_NUMBER = 0
+                    LINKED_PR_NUMBERS = []
                     CHANGE_URL = ""
 
                 COMMIT_URL = CHANGE_URL
@@ -235,8 +255,12 @@ class _Environment(MetaClasses.Serializable):
             PR_LABELS=PR_LABELS,
             INSTANCE_LIFE_CYCLE=INSTANCE_LIFE_CYCLE,
             REPORT_INFO=[],
-            LINKED_PR_NUMBER=LINKED_PR_NUMBER,
-            JOB_KV_DATA={},
+            LINKED_PR_NUMBERS=LINKED_PR_NUMBERS,
+            # TODO: Find a better way to store and pass commit authors data through workflow
+            JOB_KV_DATA={
+                "commit_authors": COMMIT_AUTHORS,
+                "linked_pr_numbers": LINKED_PR_NUMBERS,
+            },
             WORKFLOW_JOB_DATA=WORKFLOW_JOB_DATA,
             WORKFLOW_STATUS_DATA=WORKFLOW_STATUS_DATA,
         )
