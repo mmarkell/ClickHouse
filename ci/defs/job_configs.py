@@ -792,7 +792,7 @@ class JobConfigs:
             ),
             Job.ParamSet(
                 parameter=f"arm_binary, flaky",
-                runs_on=RunnerLabels.AMD_MEDIUM,
+                runs_on=RunnerLabels.ARM_MEDIUM,
                 requires=[ArtifactNames.CH_ARM_BINARY],
             )
         )

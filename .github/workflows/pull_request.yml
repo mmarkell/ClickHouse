@@ -1418,7 +1418,7 @@ jobs:
           fi
 
   integration_tests_arm_binary_flaky:
-    runs-on: [self-hosted, amd-medium]
+    runs-on: [self-hosted, arm-medium]
     needs: [config_workflow, dockers_build_amd, dockers_build_arm, dockers_build_multiplatform_manifest, style_check, fast_test, build_arm_tidy, build_arm_binary]
     if: ${{ !cancelled() && !contains(needs.*.outputs.pipeline_status, 'failure') && !contains(needs.*.outputs.pipeline_status, 'undefined') && !contains(fromJson(needs.config_workflow.outputs.data).workflow_config.cache_success_base64, 'SW50ZWdyYXRpb24gdGVzdHMgKGFybV9iaW5hcnksIGZsYWt5KQ==') }}
     name: "Integration tests (arm_binary, flaky)"
