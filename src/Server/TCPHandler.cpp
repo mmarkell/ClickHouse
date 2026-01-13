@@ -1613,8 +1613,8 @@ void TCPHandler::sendProfileEvents(QueryState & state)
     if (!state.query_context->getSettingsRef()[Setting::send_profile_events])
         return;
 
-    std::string thread_id = std::format("{}", std::this_thread::get_id());
-    LOG_DEBUG(log, "debug_marker Thread {}, In the beginning of sendProfileEvents, getMemoryTracker()->getPeak() = {}", thread_id, CurrentThread::getMemoryTracker()->getPeak());
+    // std::string thread_id = std::format("{}", std::this_thread::get_id());
+    LOG_DEBUG(log, "debug_marker In the beginning of sendProfileEvents, getMemoryTracker()->getPeak() = {}",CurrentThread::getMemoryTracker()->getPeak());
 
     Stopwatch stopwatch;
     Block block = ProfileEvents::getProfileEvents(host_name, state.profile_queue, state.last_sent_snapshots);
@@ -1638,7 +1638,7 @@ void TCPHandler::sendProfileEvents(QueryState & state)
                 block.rows(), block.bytes(), elapsed_milliseconds);
     }
 
-    LOG_DEBUG(log, "debug_marker Thread {}, In the end of sendProfileEvents, getMemoryTracker()->getPeak() = {}", thread_id, CurrentThread::getMemoryTracker()->getPeak());
+    LOG_DEBUG(log, "debug_marker In the end of sendProfileEvents, getMemoryTracker()->getPeak() = {}", CurrentThread::getMemoryTracker()->getPeak());
 }
 
 
