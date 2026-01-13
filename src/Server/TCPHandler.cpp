@@ -1613,9 +1613,7 @@ void TCPHandler::sendProfileEvents(QueryState & state)
     if (!state.query_context->getSettingsRef()[Setting::send_profile_events])
         return;
 
-    std::stringstream ss;
-    ss << std::this_thread::get_id();
-    uint64_t thread_id = std::stoull(ss.str());
+    size_t thread_id = std::hash<std::thread::id>{}(std::this_thread::get_id())
     
     LOG_DEBUG(log, "debug_marker Thread {}, In the beginning of sendProfileEvents, getMemoryTracker()->getPeak() = {}", thread_id, CurrentThread::getMemoryTracker()->getPeak());
 
