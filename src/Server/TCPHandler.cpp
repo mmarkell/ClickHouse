@@ -753,7 +753,7 @@ void TCPHandler::runImpl()
                 });
 
             query_state->query_context->setInteractiveCancelCallback(
-                [this, &query_state, &query_scope]()
+                [this, &query_state]()
                 {
                     std::lock_guard lock(callback_mutex);
 
@@ -764,9 +764,9 @@ void TCPHandler::runImpl()
                         return true;
 
                     sendProgress(*query_state);
-                    LOG_DEBUG(log, "debug_marker in query_state->query_context, Call sendSelectProfileEvents()");
+                    // LOG_DEBUG(log, "debug_marker in query_state->query_context, Call sendSelectProfileEvents()");
                     /// Do it before sending end of stream, to have a chance to show log message in client.
-                    query_scope->logPeakMemoryUsage();
+                    // query_scope->logPeakMemoryUsage();
                     sendSelectProfileEvents(*query_state);
                     sendLogs(*query_state);
                     return false;
