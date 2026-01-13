@@ -753,7 +753,7 @@ void TCPHandler::runImpl()
                 });
 
             query_state->query_context->setInteractiveCancelCallback(
-                [this, &query_state]()
+                [this, &query_state, &query_scope]()
                 {
                     std::lock_guard lock(callback_mutex);
 
@@ -764,9 +764,9 @@ void TCPHandler::runImpl()
                         return true;
 
                     sendProgress(*query_state);
-                    // LOG_DEBUG(log, "debug_marker in query_state->query_context, Call sendSelectProfileEvents()");
+                    LOG_DEBUG(log, "debug_marker in query_state->query_context, Call sendSelectProfileEvents()");
                     /// Do it before sending end of stream, to have a chance to show log message in client.
-                    // query_scope->logPeakMemoryUsage();
+                    query_scope->logPeakMemoryUsage();
                     sendSelectProfileEvents(*query_state);
                     sendLogs(*query_state);
                     return false;
@@ -1614,7 +1614,7 @@ void TCPHandler::sendProfileEvents(QueryState & state)
         return;
 
     // std::string thread_id = std::format("{}", std::this_thread::get_id());
-    LOG_DEBUG(log, "debug_marker In the beginning of sendProfileEvents, getMemoryTracker()->getPeak() = {}",CurrentThread::getMemoryTracker()->getPeak());
+    // LOG_DEBUG(log, "debug_marker In the beginning of sendProfileEvents, getMemoryTracker()->getPeak() = {}",CurrentThread::getMemoryTracker()->getPeak());
 
     Stopwatch stopwatch;
     Block block = ProfileEvents::getProfileEvents(host_name, state.profile_queue, state.last_sent_snapshots);
@@ -1638,7 +1638,7 @@ void TCPHandler::sendProfileEvents(QueryState & state)
                 block.rows(), block.bytes(), elapsed_milliseconds);
     }
 
-    LOG_DEBUG(log, "debug_marker In the end of sendProfileEvents, getMemoryTracker()->getPeak() = {}", CurrentThread::getMemoryTracker()->getPeak());
+    // LOG_DEBUG(log, "debug_marker In the end of sendProfileEvents, getMemoryTracker()->getPeak() = {}", CurrentThread::getMemoryTracker()->getPeak());
 }
 
 
